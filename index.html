@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>インサイダーゲーム | パス&プレイ版</title>
+<meta name="description" content="1台の端末を回して遊べる、インサイダーゲームのクローン。お題を当てて、裏切り者を探そう。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+
+  <!-- SETUP -->
+  <section id="screen-setup" class="screen active">
+    <h1 class="title">INSIDER<span>インサイダーゲーム</span></h1>
+    <p class="lead">お題を当てるクイズ。ただし、答えを知る裏切り者が紛れている。</p>
+    <div class="card">
+      <h2>プレイヤー (3〜10人)</h2>
+      <ul id="player-list"></ul>
+      <button id="btn-add-player" class="btn ghost">＋ プレイヤー追加</button>
+    </div>
+    <div class="card">
+      <h2>お題</h2>
+      <div class="row">
+        <label class="chip"><input type="radio" name="topic-mode" value="random" checked> ランダム</label>
+        <label class="chip"><input type="radio" name="topic-mode" value="custom"> マスターが入力</label>
+      </div>
+      <div id="category-wrap">
+        <select id="category"></select>
+      </div>
+      <h2 class="mt">制限時間</h2>
+      <select id="time-limit">
+        <option value="180">3分</option>
+        <option value="300" selected>5分</option>
+        <option value="420">7分</option>
+      </select>
+    </div>
+    <button id="btn-start" class="btn primary">ゲーム開始</button>
+    <details class="rules card">
+      <summary>ルール</summary>
+      <p><b>マスター</b>(1人)はお題を知っていて「はい/いいえ」で答える。<b>インサイダー</b>(1人)もお題を知っているが、庶民のフリをする。<b>庶民</b>は質問してお題を当てる。</p>
+      <p>時間内に誰も当てられなければ<b>全員敗北</b>。当てたら、誰がインサイダーかを議論して投票。最多票がインサイダーなら<b>庶民の勝ち</b>、外れるか同数なら<b>インサイダーの勝ち</b>。</p>
+    </details>
+  </section>
+
+  <!-- PASS (role reveal / vote handoff) -->
+  <section id="screen-pass" class="screen">
+    <div class="card center">
+      <p id="pass-label" class="small"></p>
+      <h2 id="pass-name" class="big-name"></h2>
+      <p id="pass-hint" class="small">他の人は見ないでください</p>
+      <button id="btn-pass-ok" class="btn primary">自分の番です</button>
+    </div>
+  </section>
+
+  <!-- ROLE -->
+  <section id="screen-role" class="screen">
+    <div id="role-card" class="card center role-card">
+      <p class="small">あなたの役職</p>
+      <h2 id="role-name"></h2>
+      <p id="role-desc"></p>
+      <div id="role-topic-wrap">
+        <p class="small">お題</p>
+        <div id="role-topic"></div>
+      </div>
+      <input id="custom-topic" type="text" placeholder="お題を入力" maxlength="20" hidden>
+      <button id="btn-role-ok" class="btn primary">確認した(隠す)</button>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="screen-quiz" class="screen">
+    <div class="card center">
+      <p class="small">お題当てクイズ</p>
+      <div id="timer" class="timer">5:00</div>
+      <div class="bar"><div id="bar-fill"></div></div>
+      <p class="small">マスター: <b id="quiz-master"></b></p>
+      <p class="hint">マスターに「はい/いいえ」で答えられる質問をしよう</p>
+      <div class="row">
+        <button id="btn-correct" class="btn primary">正解が出た!</button>
+        <button id="btn-pause" class="btn ghost">一時停止</button>
+      </div>
+      <button id="btn-timeout" class="btn danger">時間切れにする</button>
+    </div>
+  </section>
+
+  <!-- DISCUSS -->
+  <section id="screen-discuss" class="screen">
+    <div class="card center">
+      <p class="small">お題は</p>
+      <div id="answer-reveal" class="reveal"></div>
+      <p class="small">正解!インサイダーは誰だ? 議論の時間</p>
+      <div id="dtimer" class="timer">3:00</div>
+      <button id="btn-to-vote" class="btn primary">投票へ</button>
+    </div>
+  </section>
+
+  <!-- VOTE -->
+  <section id="screen-vote" class="screen">
+    <div class="card center">
+      <p class="small" id="vote-voter"></p>
+      <h2>インサイダーだと思う人は?</h2>
+      <div id="vote-options" class="options"></div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="screen-result" class="screen">
+    <div class="card center">
+      <h2 id="result-title" class="result-title"></h2>
+      <p id="result-sub" class="small"></p>
+      <div id="result-roles"></div>
+      <div id="result-votes"></div>
+      <div class="row">
+        <button id="btn-again" class="btn primary">もう一度(同じメンバー)</button>
+        <button id="btn-home" class="btn ghost">設定に戻る</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+<script src="topics.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
