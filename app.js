@@ -14,27 +14,59 @@
   let timerId = null;
 
   /* ---------- Setup ---------- */
-  function renderPlayers() {
+  const masterPlayer = $('master-player');
+
+  function playerNames() {
+    const used = new Set();
+    return names.map((name, i) => {
+      const base = name.trim() || `プレイヤー${i + 1}`;
+      let label = base;
+      for (let suffix = 2; used.has(label); suffix++) label = base + suffix;
+      used.add(label);
+      return label;
+    });
+  }
+
+  function renderMasterOptions(selected = masterPlayer.selectedIndex) {
+    const options = playerNames().map(name => new Option(name));
+    masterPlayer.replaceChildren(new Option('ランダムに決める'), ...options);
+    masterPlayer.selectedIndex = selected;
+  }
+
+  function renderPlayers(selectedMaster = masterPlayer.selectedIndex) {
     const ul = $('player-list'); ul.innerHTML = '';
     names.forEach((n, i) => {
       const li = document.createElement('li');
       const inp = document.createElement('input');
       inp.type = 'text'; inp.value = n; inp.maxLength = 10;
-      inp.addEventListener('input', () => { names[i] = inp.value; });
+      inp.addEventListener('input', () => {
+        names[i] = inp.value;
+        renderMasterOptions();
+      });
       li.appendChild(inp);
       const rm = document.createElement('button');
       rm.className = 'btn rm'; rm.textContent = '✕'; rm.setAttribute('aria-label', '削除');
-      rm.onclick = () => { if (names.length > 3) { names.splice(i, 1); renderPlayers(); } };
+      rm.onclick = () => {
+        if (names.length <= 3) return;
+        let selected = masterPlayer.selectedIndex;
+        const removed = i + 1;
+        if (selected === removed) selected = 0;
+        else if (selected > removed) selected--;
+        names.splice(i, 1);
+        renderPlayers(selected);
+      };
       li.appendChild(rm);
       ul.appendChild(li);
     });
     $('btn-add-player').hidden = names.length >= 10;
+    renderMasterOptions(selectedMaster);
   }
   $('btn-add-player').onclick = () => { names.push('プレイヤー' + (names.length + 1)); renderPlayers(); };
 
+  const categories = Object.keys(TOPICS);
   const cat = $('category');
   cat.innerHTML = '<option value="all">全カテゴリ</option>' +
-    Object.keys(TOPICS).map(k => `<option>${k}</option>`).join('');
+    categories.map(k => `<option>${k}</option>`).join('');
   document.querySelectorAll('input[name=topic-mode]').forEach(r => r.onchange = () => {
     $('category-wrap').hidden = document.querySelector('input[name=topic-mode]:checked').value === 'custom';
   });
@@ -42,26 +74,46 @@
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-  function cleanNames() {
-    names = names.map((n, i) => n.trim() || 'プレイヤー' + (i + 1));
-    const seen = {};
-    names = names.map(n => { seen[n] = (seen[n] || 0) + 1; return seen[n] > 1 ? n + seen[n] : n; });
-    localStorage.setItem('insider-names', JSON.stringify(names));
+  /* ---------- Topics ---------- */
+  let categoryDeck = [];
+  let lastRandomCategory;
+  const topicDecks = new Map();
+  let lastTopic;
+
+  function shuffledDeck(items, previous) {
+    const deck = shuffle(items);
+    if (deck.length > 1 && deck[0] === previous) [deck[0], deck[1]] = [deck[1], deck[0]];
+    return deck;
+  }
+
+  function drawTopic(category) {
+    if (category === 'all') {
+      if (!categoryDeck.length) categoryDeck = shuffledDeck(categories, lastRandomCategory);
+      category = categoryDeck.shift();
+      lastRandomCategory = category;
+    }
+
+    let deck = topicDecks.get(category);
+    if (!deck?.length) {
+      deck = shuffledDeck(TOPICS[category], lastTopic);
+      topicDecks.set(category, deck);
+    }
+    lastTopic = deck.shift();
+    return lastTopic;
   }
 
   /* ---------- Game flow ---------- */
   function newGame() {
-    cleanNames();
+    names = playerNames();
+    localStorage.setItem('insider-names', JSON.stringify(names));
     const mode = document.querySelector('input[name=topic-mode]:checked').value;
     const idx = shuffle(names.map((_, i) => i));
+    const selected = masterPlayer.selectedIndex - 1;
+    const master = selected < 0 ? idx[0] : selected;
     const roles = names.map(() => 'common');
-    roles[idx[0]] = 'master'; roles[idx[1]] = 'insider';
-    let topic = null;
-    if (mode === 'random') {
-      const c = cat.value;
-      const pool = c === 'all' ? Object.values(TOPICS).flat() : TOPICS[c];
-      topic = pool[Math.random() * pool.length | 0];
-    }
+    roles[master] = 'master';
+    roles[idx.find(i => i !== master)] = 'insider';
+    const topic = mode === 'random' ? drawTopic(cat.value) : null;
     g = { mode, topic, roles, order: shuffle(names.map((_, i) => i)), step: 0, limit: +$('time-limit').value, votes: [], voteStep: 0 };
     nextReveal();
   }
@@ -196,7 +248,7 @@
 
   $('btn-start').onclick = newGame;
   $('btn-again').onclick = newGame;
-  $('btn-home').onclick = () => { clearInterval(timerId); show('screen-setup'); };
+  $('btn-home').onclick = () => { clearInterval(timerId); renderPlayers(); show('screen-setup'); };
 
   renderPlayers();
 })();
